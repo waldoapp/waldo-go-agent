@@ -1,6 +1,12 @@
 BUILD_DIR?=.build
 
-.PHONY: all build clean
+# Pull modules exclusively from Cloudsmith. Credentials come from ~/.netrc
+# (machine dl.cloudsmith.io), never from this file.
+export GOPROXY?=https://dl.cloudsmith.io/basic/tricentis/waldo/go/
+export GOSUMDB?=off
+export GOTOOLCHAIN?=local
+
+.PHONY: all build clean verify-proxy
 
 all: clean build
 
@@ -33,3 +39,6 @@ build_windows_x86_64:
 clean:
 	@ go clean -i
 	@ rm -rfv $(BUILD_DIR)
+
+verify-proxy:
+	@ scripts/verify-proxy.sh
