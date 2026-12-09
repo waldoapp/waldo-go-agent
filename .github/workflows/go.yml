@@ -10,6 +10,17 @@ jobs:
 
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      # Resolve modules exclusively through Cloudsmith (no `direct` fallback).
+      GOPROXY: https://dl.cloudsmith.io/basic/tricentis/waldo/go/
+      # go.sum is committed and verified; don't consult sum.golang.org.
+      GOSUMDB: 'off'
+      # Never download a toolchain from outside the pinned setup-go install.
+      GOTOOLCHAIN: local
+      GOFLAGS: -mod=readonly
     steps:
     - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
@@ -17,6 +28,21 @@ jobs:
       uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
       with:
         go-version-file: 'go.mod'
+
+    - name: Authenticate with Cloudsmith
+      uses: cloudsmith-io/cloudsmith-cli-action@47384d5b769aec2c7dc513fafaa1c043d2993f40 # v3.2.3
+      with:
+        oidc-namespace: tricentis
+        oidc-service-slug: waldo-ci-readonly
+        export-auth-token: 'true'
+
+    - name: Configure Go credentials
+      run: |
+        umask 077
+        echo "::add-mask::$CLOUDSMITH_API_KEY"
+        printf 'machine dl.cloudsmith.io login %s password %s\n' \
+               "$CLOUDSMITH_USERNAME" "$CLOUDSMITH_API_KEY" > "$HOME/.netrc"
+      shell: bash
 
     - name: Build
       run: go build -v ./...
